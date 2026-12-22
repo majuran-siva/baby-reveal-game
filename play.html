@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby Reveal · Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#f48fb1;--pinkD:#c2185b;--blue:#7fb8f5;--blueD:#1e5bb8;--ink:#2a2230;--gold:#ffd54f}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0}
+body{font:17px/1.45 Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,var(--pink),var(--blue));min-height:100dvh;
+  padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+h1,h2,.big{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button{font:800 19px/1.15 Nunito,sans-serif;min-height:56px;padding:10px 22px;border-radius:20px;border:0;cursor:pointer;color:var(--ink);background:#fff;width:100%}
+button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.scr{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:calc(100dvh - 36px);max-width:520px;margin:0 auto}
+.scr.on{display:flex}
+.top{font-weight:800;opacity:.95}
+.card{background:rgba(255,255,255,.25);border-radius:22px;padding:16px 18px;width:100%}
+.err{background:#fff;color:var(--pinkD);padding:10px 14px;border-radius:12px;font-weight:800;display:none;width:100%}
+input{font:700 20px Nunito,sans-serif;padding:14px 16px;border-radius:16px;border:0;width:100%;color:var(--ink);text-align:center}
+.opts{display:flex;flex-direction:column;gap:12px;width:100%}
+.opts button.sel{background:var(--gold);box-shadow:0 0 0 4px #fff}
+.big{font-size:clamp(44px,13vw,72px);text-shadow:0 4px 0 rgba(0,0,0,.12)}
+.huge{font:700 clamp(120px,45vw,220px)/1 Fredoka,sans-serif;text-shadow:0 8px 0 rgba(0,0,0,.12)}
+.gb{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.gb button{min-height:120px;font:600 26px Fredoka,sans-serif;color:#fff}
+.gb .g{background:var(--pinkD)}.gb .b{background:var(--blueD)}
+.gb button.sel{box-shadow:0 0 0 5px var(--gold)}
+body.boy{background:radial-gradient(circle at 50% 40%,#9fcbff,var(--blueD))}
+body.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.small{font-size:14px;opacity:.85}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="scr on" id="join">
+  <div class="top nm">Baby reveal</div>
+  <h1 class="big">Join the game!</h1>
+  <input id="name" placeholder="Your name" maxlength="24" autocomplete="given-name" aria-label="Your name">
+  <button id="joinBtn" type="button">Let's play</button>
+  <div class="err" id="joinErr"></div>
+</section>
+
+<section class="scr" id="wait">
+  <div class="top nm"></div>
+  <h2 class="big" id="waitTitle">You're in!</h2>
+  <div class="card" id="waitMsg">Watch the TV. The game starts soon.</div>
+  <div class="small" id="me"></div>
+</section>
+
+<section class="scr" id="q">
+  <div class="top" id="qNum"></div>
+  <h2 style="font-size:30px" id="qText"></h2>
+  <div class="opts"><button type="button" data-o="0"></button><button type="button" data-o="1"></button></div>
+  <div class="small" id="qNote">Tap your answer. You can change it until the host shows the answers.</div>
+  <div class="err" id="qErr"></div>
+</section>
+
+<section class="scr" id="final">
+  <div class="top nm"></div>
+  <h2 class="big">Boy or girl?</h2>
+  <div class="gb"><button type="button" class="g" data-p="girl">Girl</button><button type="button" class="b" data-p="boy">Boy</button></div>
+  <div class="small" id="fNote">Tap your guess. Right guesses get 3 points!</div>
+  <div class="err" id="fErr"></div>
+</section>
+
+<section class="scr" id="count">
+  <div class="top">Look at the TV!</div>
+  <div class="huge" id="num">10</div>
+</section>
+
+<section class="scr" id="done">
+  <div class="top nm"></div>
+  <h2 class="big" id="ans"></h2>
+  <div class="card" id="mine"></div>
+</section>
+<canvas id="cf"></canvas>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let pid=null,myId=null,myName='',st=null,myVote=null,myFinal=null,lastPhase='',lastQi=-2;
+try{pid=localStorage.getItem('babyPid');myId=localStorage.getItem('babyId');myName=localStorage.getItem('babyName')||''}catch(e){}
+$('name').value=myName;
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+async function post(url,data){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong');e.code=r.status;throw e}return j;
+}
+async function join(){
+  const name=$('name').value.trim();if(!name){$('joinErr').textContent='Type your name first';$('joinErr').style.display='block';return}
+  $('joinBtn').disabled=true;
+  try{const j=await post('/api/join',{name,pid});pid=j.pid;myId=j.id;myName=j.name;
+    try{localStorage.setItem('babyPid',pid);localStorage.setItem('babyId',myId);localStorage.setItem('babyName',myName)}catch(e){}
+    $('joinErr').style.display='none';if(st)render(st);}
+  catch(e){$('joinErr').textContent=e.message;$('joinErr').style.display='block'}
+  $('joinBtn').disabled=false;
+}
+$('joinBtn').addEventListener('click',join);
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+
+document.querySelectorAll('#q .opts button').forEach(b=>b.addEventListener('click',async()=>{
+  const opt=Number(b.dataset.o);
+  try{await post('/api/answer',{pid,qi:st.qi,opt});myVote=opt;paintVote();$('qErr').style.display='none'}
+  catch(e){if(e.code===404)return forget();$('qErr').textContent=e.message;$('qErr').style.display='block'}
+}));
+document.querySelectorAll('.gb button').forEach(b=>b.addEventListener('click',async()=>{
+  try{await post('/api/final',{pid,pick:b.dataset.p});myFinal=b.dataset.p;paintFinal();$('fErr').style.display='none'}
+  catch(e){if(e.code===404)return forget();$('fErr').textContent=e.message;$('fErr').style.display='block'}
+}));
+function paintVote(){document.querySelectorAll('#q .opts button').forEach(b=>b.classList.toggle('sel',Number(b.dataset.o)===myVote));
+  $('qNote').textContent=myVote===null?'Tap your answer. You can change it until the host shows the answers.':'Locked in! You can still change it.'}
+function paintFinal(){document.querySelectorAll('.gb button').forEach(b=>b.classList.toggle('sel',b.dataset.p===myFinal));
+  $('fNote').textContent=myFinal?'You said '+myFinal+'! Watch the TV.':'Tap your guess. Right guesses get 3 points!'}
+function forget(){pid=null;myId=null;try{localStorage.removeItem('babyPid')}catch(e){}show('join')}
+
+async function syncMe(){
+  if(!pid)return;
+  try{const r=await fetch('/api/me?pid='+encodeURIComponent(pid));if(r.status===404){forget();return}
+    const j=await r.json();myId=j.id;myVote=j.vote;myFinal=j.final;paintVote();paintFinal()}catch(e){}
+}
+
+function render(s){
+  st=s;document.querySelectorAll('.nm').forEach(e=>e.textContent=s.title||'Baby reveal');
+  document.body.className='';
+  if(!pid||!s.players.some(p=>p.id===myId)){
+    if(pid&&s.phase!=='setup'&&lastPhase){forget()}
+    if(s.phase==='setup'){$('joinErr').textContent="The game hasn't opened yet. Hang tight!";$('joinErr').style.display='block'}
+    show('join');lastPhase=s.phase;return;
+  }
+  const me=s.players.find(p=>p.id===myId),rank=s.players.indexOf(me)+1;
+  $('me').textContent='Playing as '+me.name+' · '+me.score+' pts';
+  const ph=s.phase;
+  if(ph==='question'&&lastQi!==s.qi){myVote=null;lastQi=s.qi;syncMe()}
+  if(ph==='final'&&lastPhase!=='final')syncMe();
+  if(ph==='lobby'||ph==='setup'){$('waitTitle').textContent="You're in, "+me.name+"!";$('waitMsg').textContent='Watch the TV. The game starts soon.';show('wait')}
+  else if(ph==='question'){
+    $('qNum').textContent='Question '+(s.qi+1)+' of '+s.total;$('qText').textContent=s.question.q;
+    document.querySelectorAll('#q .opts button').forEach((b,i)=>b.textContent=s.question.a[i]);paintVote();show('q');
+  }
+  else if(ph==='results'){
+    const c=s.correct;
+    $('waitTitle').textContent=c===null?'Answers are up!':(myVote===c?'You got it! 🎉':myVote===null?'You missed this one':'Not this time');
+    $('waitMsg').textContent=c===null?(myVote===null?"You didn't answer this one.":'You said: '+s.question.a[myVote]+'. Look at the TV!'):'The answer: '+s.question.a[c];
+    show('wait');
+  }
+  else if(ph==='board'){$('waitTitle').textContent='You\u2019re #'+rank+'!';$('waitMsg').textContent=me.score+' points so far. The big vote is next!';show('wait')}
+  else if(ph==='final'){paintFinal();show('final')}
+  else if(ph==='tally'){$('waitTitle').textContent='Voting closed';$('waitMsg').textContent=myFinal?'You said '+myFinal+'. Look at the TV!':'Look at the TV!';show('wait')}
+  else if(ph==='countdown'){$('num').textContent=s.count;show('count')}
+  else if(ph==='reveal'){
+    document.body.className=s.answer;$('ans').textContent=s.answer==='boy'?"It's a boy!":"It's a girl!";
+    $('mine').textContent=(myFinal===s.answer?'You guessed right! ':myFinal?'Good try! ':'')+'You finished #'+rank+' with '+me.score+' points.';
+    show('done');if(lastPhase!=='reveal')confetti(s.answer);
+  }
+  lastPhase=ph;
+}
+
+let es;function connect(){es=new EventSource('/events');es.onmessage=e=>{try{render(JSON.parse(e.data))}catch(err){console.error(err)}}}
+connect();syncMe();
+
+const cv=$('cf'),cx=cv.getContext('2d');
+function confetti(ans){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;const W=cv.width,H=cv.height,s=devicePixelRatio;
+  const cols=ans==='boy'?['#ffffff','#bfe0ff','#7fb8f5','#1e5bb8','#ffd54f']:['#ffffff','#ffd1e1','#f48fb1','#c2185b','#ffd54f'];
+  let parts=[];for(let i=0;i<160;i++)parts.push({x:Math.random()*W,y:-Math.random()*H,vy:(2+Math.random()*4)*s,vx:(Math.random()-.5)*2*s,w:(7+Math.random()*7)*s,h:(4+Math.random()*5)*s,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%5]});
+  const step=()=>{cx.clearRect(0,0,W,H);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()}
+    parts=parts.filter(p=>p.y<H+30*s);if(parts.length)requestAnimationFrame(step)};step();
+}
+}
+</script>
+</body>
+</html>

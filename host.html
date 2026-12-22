@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby Reveal · Host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#f48fb1;--pinkD:#c2185b;--blue:#7fb8f5;--blueD:#1e5bb8;--ink:#2a2230;--gold:#ffd54f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:16px/1.45 Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,var(--pink) 0 50%,var(--blue) 50% 100%);overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:800 17px/1 Nunito,sans-serif;min-height:48px;padding:0 24px;border-radius:999px;border:0;cursor:pointer;color:var(--ink);background:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(16px,env(safe-area-inset-top)) 20px max(84px,env(safe-area-inset-bottom));gap:clamp(10px,2.4vh,26px)}
+.scr.on{display:flex}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px 12px max(12px,env(safe-area-inset-bottom));z-index:5}
+.bar button.pri{box-shadow:0 5px 0 rgba(0,0,0,.18);font-size:19px;min-height:56px;padding:0 32px}
+.bar button.sec{background:rgba(255,255,255,.28);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1100px;max-height:34vh;overflow:auto}
+.chip{background:rgba(255,255,255,.28);padding:6px 14px;border-radius:999px;font-weight:800;font-size:clamp(14px,1.7vw,20px);white-space:nowrap}
+.muted{opacity:.9;font-weight:700;font-size:clamp(16px,2vw,24px)}
+.err{background:#fff;color:var(--pinkD);padding:8px 16px;border-radius:12px;font-weight:800;display:none}
+@keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<style>
+#pin{background:#fff;color:var(--ink)}
+#pin input{font:700 28px Fredoka,sans-serif;text-align:center;letter-spacing:.3em;width:200px;padding:12px;border-radius:14px;border:3px solid #ddd}
+#pin button{background:var(--ink);color:#fff}
+</style>
+<section class="scr on" id="pin">
+  <h1 style="font-size:36px">Host sign-in</h1>
+  <p style="margin:0">Enter the host PIN you set up.</p>
+  <input id="pinIn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Host PIN">
+  <button id="pinGo" type="button">Continue</button>
+  <div class="err" id="pinErr"></div>
+</section>
+
+<!-- SETUP -->
+<style>
+#setup{background:#fff;color:var(--ink);justify-content:flex-start;overflow:auto;text-align:left;align-items:stretch;padding-bottom:110px}
+#setup .wrap{width:min(640px,100%);margin:0 auto;display:flex;flex-direction:column;gap:18px}
+#setup h1{font-size:32px}
+#setup .warn{background:#fff3cd;padding:10px 14px;border-radius:12px;font-weight:700}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick button{background:#efe9f3;min-height:64px;font-size:19px}
+.pick button.sel{background:var(--gold)}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:800}
+.field input,.add input{font:16px Nunito,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid #ddd;color:var(--ink);width:100%}
+.qlist{display:flex;flex-direction:column;gap:6px}
+.qrow{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#f6f2f8;cursor:pointer}
+.qrow input{width:22px;height:22px;flex:none;accent-color:var(--pinkD)}
+.qrow small{display:block;opacity:.7}
+.qrow .del{margin-left:auto;min-height:36px;padding:0 12px;background:transparent;font-size:20px}
+.add{display:grid;grid-template-columns:1fr;gap:8px;background:#f6f2f8;padding:12px;border-radius:12px}
+.add .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add button{background:var(--ink);color:#fff;justify-self:start}
+.qtools{display:flex;gap:8px;flex-wrap:wrap}
+.qtools button{min-height:38px;font-size:14px;background:#efe9f3}
+#setup .bar{background:#fff;box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+#setup .bar button{background:var(--ink);color:#fff}
+#setupErr{display:none}
+</style>
+<section class="scr" id="setup">
+  <div class="wrap">
+    <h1>Secret setup</h1>
+    <div class="warn">Do this before you start Screen Mirroring, so nobody sees the answer.</div>
+    <div>
+      <div class="field" style="margin-bottom:8px">The answer</div>
+      <div class="pick" role="group" aria-label="The answer">
+        <button type="button" data-v="boy">It's a boy</button>
+        <button type="button" data-v="girl">It's a girl</button>
+      </div>
+    </div>
+    <label class="field">Title on screen<input id="tName" value="Baby MD" maxlength="40"></label>
+    <label class="field">Line under the reveal<input id="tSub" value="Arriving May 2027" maxlength="60"></label>
+    <div>
+      <div class="field" style="margin-bottom:8px">Questions to ask (<span id="qCount">0</span> picked)</div>
+      <div class="qtools"><button type="button" id="qAll">Pick all</button><button type="button" id="qNone">Clear all</button></div>
+    </div>
+    <div class="qlist" id="qlist"></div>
+    <div class="add">
+      <strong>Add your own question</strong>
+      <input id="nQ" placeholder="Question, e.g. Who'll pick the baby's name?" maxlength="140">
+      <div class="two"><input id="nA" placeholder="Answer 1" maxlength="40"><input id="nB" placeholder="Answer 2" maxlength="40"></div>
+      <button type="button" id="nAdd">Add question</button>
+    </div>
+    <div class="err" id="setupErr"></div>
+  </div>
+  <div class="bar"><button id="go" type="button" disabled>Hide answer and open the game</button></div>
+</section>
+
+<!-- LOBBY -->
+<style>
+#lobby .grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,56px);align-items:center;width:min(1150px,100%)}
+#qr{background:#fff;padding:14px;border-radius:24px;width:clamp(180px,34vh,340px);aspect-ratio:1;box-shadow:0 10px 0 rgba(0,0,0,.12)}
+#qr svg{width:100%;height:100%;display:block}
+#lobby h1{font-size:clamp(34px,6vw,84px);text-shadow:0 5px 0 rgba(0,0,0,.12)}
+#lobby .url{font-weight:800;font-size:clamp(15px,1.8vw,22px);background:rgba(255,255,255,.28);padding:6px 14px;border-radius:12px;display:inline-block;overflow-wrap:anywhere}
+#lobby .side{display:flex;flex-direction:column;gap:14px;align-items:flex-start;text-align:left}
+#lobby .chips{justify-content:flex-start}
+@media(max-width:700px) and (orientation:portrait){#lobby .grid{grid-template-columns:1fr;justify-items:center}#lobby .side{align-items:center;text-align:center}#lobby .chips{justify-content:center}}
+</style>
+<section class="scr" id="lobby">
+  <div class="grid">
+    <div id="qr" role="img" aria-label="QR code to join the game"></div>
+    <div class="side">
+      <div class="muted nm">Baby MD</div>
+      <h1>Scan to play!</h1>
+      <div class="muted">Or open <span class="url" id="url"></span></div>
+      <div class="muted"><span id="lobN">0</span> players in</div>
+      <div class="chips" id="lobChips"></div>
+    </div>
+  </div>
+  <div class="bar"><button class="pri" id="bStart" type="button">Start the game</button></div>
+</section>
+
+<!-- QUESTION / RESULTS -->
+<style>
+.qn{font:600 clamp(16px,1.9vw,24px) Fredoka,sans-serif;background:rgba(255,255,255,.28);padding:6px 18px;border-radius:999px}
+#q h2{font-size:clamp(34px,6vw,86px);max-width:18em;text-shadow:0 5px 0 rgba(0,0,0,.12)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,40px);width:min(1100px,100%)}
+.opt{background:rgba(255,255,255,.95);color:var(--ink);border-radius:26px;padding:clamp(12px,2vw,22px);display:flex;flex-direction:column;align-items:center;gap:8px}
+.opt .lbl{font:600 clamp(22px,3.2vw,44px)/1.1 Fredoka,sans-serif}
+.opt .cnt{font:700 clamp(30px,4.5vw,64px)/1 Fredoka,sans-serif}
+.opt .chips{max-height:20vh}
+.opt .chip{background:#efe9f3;font-size:clamp(13px,1.4vw,17px)}
+.opt.right{box-shadow:0 0 0 7px var(--gold)}
+.opt .mark{display:none;min-height:40px;font-size:14px;background:#efe9f3}
+#q.res .opt .mark{display:inline-flex;align-items:center}
+#q.res .opt.right .mark{background:var(--gold)}
+#q:not(.res) .opt .cnt,#q:not(.res) .opt .chips{display:none}
+#q .answered{max-width:1100px}
+#q.res .answered{display:none}
+</style>
+<section class="scr" id="q">
+  <div class="qn" id="qNum"></div>
+  <h2 id="qText"></h2>
+  <div class="opts">
+    <div class="opt" data-o="0"><div class="lbl"></div><div class="cnt"></div><div class="chips"></div><button class="mark" type="button" data-o="0">Right answer</button></div>
+    <div class="opt" data-o="1"><div class="lbl"></div><div class="cnt"></div><div class="chips"></div><button class="mark" type="button" data-o="1">Right answer</button></div>
+  </div>
+  <div class="answered"><div class="muted" id="qAns"></div></div>
+  <div class="bar"><button class="pri" id="bQ" type="button"></button></div>
+</section>
+
+<!-- BOARD -->
+<style>
+#board h2{font-size:clamp(40px,6.5vw,92px);text-shadow:0 5px 0 rgba(0,0,0,.12)}
+.lead{width:min(760px,100%);display:flex;flex-direction:column;gap:8px}
+.lrow{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.92);color:var(--ink);border-radius:16px;padding:8px 18px;font:600 clamp(18px,2.4vw,30px) Fredoka,sans-serif;text-align:left}
+.lrow .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow:first-child{background:var(--gold)}
+</style>
+<section class="scr" id="board">
+  <h2>Leaderboard</h2>
+  <div class="lead" id="lead"></div>
+  <div class="bar"><button class="pri" id="bFinal" type="button">Final vote: boy or girl?</button></div>
+</section>
+
+<!-- FINAL VOTE -->
+<style>
+#final h2{font-size:clamp(50px,9vw,130px);text-shadow:0 6px 0 rgba(0,0,0,.12)}
+#final .big{font-size:clamp(60px,10vw,140px)}
+</style>
+<section class="scr" id="final">
+  <div class="muted nm">Baby MD</div>
+  <h2>Boy or girl?</h2>
+  <div class="muted">Vote on your phone now!</div>
+  <div class="big" id="fN">0</div>
+  <div class="muted">votes in</div>
+  <div class="chips" id="fChips"></div>
+  <div class="bar"><button class="pri" id="bTally" type="button">Close voting and show the teams</button></div>
+</section>
+
+<!-- TALLY -->
+<style>
+#tally{padding-top:max(20px,env(safe-area-inset-top))}
+#tally h2{font-size:clamp(34px,5.5vw,76px);text-shadow:0 5px 0 rgba(0,0,0,.12)}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,60px);width:min(1150px,100%);flex:1;min-height:0}
+.team{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.team .tl{font:600 clamp(24px,3.4vw,46px) Fredoka,sans-serif}
+.team .tn{font:700 clamp(54px,9vw,130px)/1 Fredoka,sans-serif;text-shadow:0 6px 0 rgba(0,0,0,.12)}
+.team .chips{max-height:none;flex:1;align-content:flex-start}
+</style>
+<section class="scr" id="tally">
+  <h2>Who said what?</h2>
+  <div class="teams">
+    <div class="team"><div class="tl">Team Girl</div><div class="tn" id="tGn">0</div><div class="chips" id="tG"></div></div>
+    <div class="team"><div class="tl">Team Boy</div><div class="tn" id="tBn">0</div><div class="chips" id="tB"></div></div>
+  </div>
+  <div class="bar"><button class="pri" id="bCount" type="button">Start the 10-second countdown</button></div>
+</section>
+
+<!-- COUNTDOWN -->
+<style>
+#count{background:var(--pink);transition:background .25s}
+#count .big{font-size:clamp(160px,40vh,460px);text-shadow:0 10px 0 rgba(0,0,0,.12);animation:pop .9s ease-out both}
+#count .cap{font:600 clamp(24px,3.4vw,44px) Fredoka,sans-serif;min-height:1.2em}
+</style>
+<section class="scr" id="count">
+  <div class="cap" id="cap"></div>
+  <div class="big" id="num">10</div>
+</section>
+
+<!-- REVEAL -->
+<style>
+#done{gap:12px}
+#done.boy{background:radial-gradient(circle at 50% 40%,#9fcbff,var(--blueD))}
+#done.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
+#done .pre{font:600 clamp(24px,3.4vw,44px) Fredoka,sans-serif}
+#done h2{font-size:clamp(76px,15vw,230px);text-shadow:0 10px 0 rgba(0,0,0,.15);animation:pop 1.1s ease-out both}
+#done .sub{font-size:clamp(20px,2.6vw,32px);font-weight:800}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#done .bar{opacity:.55}
+</style>
+<section class="scr" id="done">
+  <div class="pre" id="dName">Baby MD is…</div>
+  <h2 id="ans"></h2>
+  <div class="sub" id="dSub"></div>
+  <div class="muted" id="right"></div>
+  <div class="muted" id="winner"></div>
+  <div class="bar"><button class="sec" id="bAgain" type="button">New game</button></div>
+</section>
+<canvas id="cf"></canvas>
+
+<script src="/qrcode.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const BANK=[
+  {q:"Dhilani's cravings: sweet or salty?",a:["Sweet","Salty or sour"],on:1},
+  {q:"Dhilani's morning sickness: rough or easy?",a:["Pretty rough","Barely any"],on:1},
+  {q:"Is the bump sitting high or low?",a:["High","Low"],on:1},
+  {q:"Dhilani's skin lately?",a:["Some breakouts","Glowing"]},
+  {q:"Dhilani's mood swings?",a:["All over the place","Pretty calm"]},
+  {q:"Baby's heartbeat: fast or slower?",a:["Over 140 bpm","Under 140 bpm"]},
+  {q:"Whose eyes will baby have?",a:["Dhilani's","Maj's"],on:1},
+  {q:"Whose nose will baby get?",a:["Dhilani's","Maj's"],on:1},
+  {q:"Whose smile will baby have?",a:["Dhilani's","Maj's"]},
+  {q:"Whose hair will baby get?",a:["Dhilani's","Maj's"]},
+  {q:"Who will baby be tall like?",a:["Dhilani","Maj"]},
+  {q:"Whose personality will baby have?",a:["Dhilani's","Maj's"],on:1},
+  {q:"Whose appetite will baby have?",a:["Dhilani's","Maj's"]},
+  {q:"Who'll change more diapers?",a:["Dhilani","Maj"],on:1},
+  {q:"Who'll cry first at the birth?",a:["Dhilani","Maj"],on:1},
+  {q:"Who'll be the stricter parent?",a:["Dhilani","Maj"]},
+  {q:"Who'll be up for the 3 a.m. feeds?",a:["Dhilani","Maj"]},
+  {q:"Who'll be the first to spoil baby?",a:["Grandparents","Aunts and uncles"]}
+];
+const CAPS={10:"Here we go…",8:"Everybody ready?",6:"Phones out!",4:"Drumroll please…",2:"Almost…",1:"!!!"};
+let key='',answer=null,st=null,ac=null,lastPhase='',lastCount=null;
+try{key=sessionStorage.getItem('hostPin')||''}catch(e){}
+let qs=BANK.map(b=>({q:b.q,a:b.a.slice(),on:!!b.on,own:false}));
+try{const saved=JSON.parse(localStorage.getItem('hostQs')||'null');if(Array.isArray(saved)&&saved.length)qs=saved}catch(e){}
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chips(el,list){el.innerHTML=list.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')}
+async function host(action,extra){
+  const r=await fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({key,action},extra||{}))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Something went wrong');
+  return j;
+}
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}}
+function tone(f,dur,type,vol){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.6,'triangle',.18),i*140))}
+
+// ---- PIN ----
+async function tryPin(p){
+  key=p;
+  try{const j=await host('check');try{sessionStorage.setItem('hostPin',p)}catch(e){}
+    connect();if(j.phase==='setup')show('setup');return true}
+  catch(e){$('pinErr').textContent=e.message;$('pinErr').style.display='block';show('pin');return false}
+}
+$('pinGo').addEventListener('click',()=>tryPin($('pinIn').value.trim()));
+$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin($('pinIn').value.trim())});
+
+// ---- SETUP ----
+function saveQs(){try{localStorage.setItem('hostQs',JSON.stringify(qs))}catch(e){}}
+function renderQs(){
+  $('qlist').innerHTML=qs.map((q,i)=>'<label class="qrow"><input type="checkbox" data-i="'+i+'"'+(q.on?' checked':'')+'><span>'+esc(q.q)+'<small>'+esc(q.a[0])+' / '+esc(q.a[1])+'</small></span>'+(q.own?'<button type="button" class="del" data-d="'+i+'" aria-label="Delete question">×</button>':'')+'</label>').join('');
+  $('qCount').textContent=qs.filter(q=>q.on).length;saveQs();
+}
+$('qlist').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){qs[i].on=e.target.checked;renderQs()}});
+$('qlist').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){e.preventDefault();qs.splice(Number(d),1);renderQs()}});
+$('qAll').addEventListener('click',()=>{qs.forEach(q=>q.on=true);renderQs()});
+$('qNone').addEventListener('click',()=>{qs.forEach(q=>q.on=false);renderQs()});
+$('nAdd').addEventListener('click',()=>{
+  const q=$('nQ').value.trim(),a=$('nA').value.trim(),b=$('nB').value.trim();
+  if(!q||!a||!b){$('setupErr').textContent='Fill in the question and both answers.';$('setupErr').style.display='block';return}
+  $('setupErr').style.display='none';qs.push({q,a:[a,b],on:true,own:true});$('nQ').value=$('nA').value=$('nB').value='';renderQs();
+});
+document.querySelectorAll('.pick button').forEach(b=>b.addEventListener('click',()=>{
+  answer=b.dataset.v;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('sel',x===b));$('go').disabled=false;
+}));
+$('go').addEventListener('click',async()=>{
+  if(!answer)return;
+  try{
+    await host('setup',{answer,title:$('tName').value,sub:$('tSub').value,questions:qs.filter(q=>q.on).map(q=>({q:q.q,a:q.a}))});
+    answer=null;document.querySelectorAll('.pick button').forEach(x=>x.classList.remove('sel'));$('go').disabled=true;
+  }catch(e){$('setupErr').textContent=e.message;$('setupErr').style.display='block'}
+});
+
+// ---- buttons ----
+const act=(a,x)=>()=>{audio();host(a,x).catch(e=>alertBox(e.message))};
+function alertBox(m){$('qAns').textContent=m}
+$('bStart').addEventListener('click',act('start'));
+$('bQ').addEventListener('click',()=>{audio();host(st.phase==='question'?'results':'next').catch(e=>alertBox(e.message))});
+document.querySelectorAll('.mark').forEach(b=>b.addEventListener('click',()=>host('correct',{opt:Number(b.dataset.o)}).catch(()=>{})));
+$('bFinal').addEventListener('click',act('final'));
+$('bTally').addEventListener('click',act('tally'));
+$('bCount').addEventListener('click',act('countdown'));
+$('bAgain').addEventListener('click',()=>{stopCf();host('reset').then(()=>show('setup')).catch(()=>{})});
+
+// ---- live state ----
+let es=null;
+function connect(){
+  if(es)return;
+  es=new EventSource('/events');
+  es.onmessage=e=>{try{render(JSON.parse(e.data))}catch(err){console.error(err)}};
+}
+setInterval(()=>{fetch('/api/ping').catch(()=>{})},60000); // keeps a free cloud server awake
+
+function render(s){
+  st=s;const name=s.title||'Our baby';
+  document.querySelectorAll('.nm').forEach(e=>e.textContent=name);
+  $('dName').textContent=name+' is…';$('dSub').textContent=s.sub||'';
+  const ph=s.phase;
+  if(ph==='setup'){if(lastPhase&&lastPhase!=='setup')renderQs();show('setup')}
+  else if(ph==='lobby'){
+    $('url').textContent=s.joinUrl.replace(/^https?:\/\//,'').replace(/\/$/,'');
+    if(!$('qr').dataset.u||$('qr').dataset.u!==s.joinUrl){
+      if(window.qrcode){const qr=qrcode(0,'M');qr.addData(s.joinUrl);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:8,margin:0,scalable:true})}
+      $('qr').dataset.u=s.joinUrl;
+    }
+    $('lobN').textContent=s.players.length;chips($('lobChips'),s.players.map(p=>p.name));
+    $('bStart').textContent=s.total?'Start the game ('+s.total+(s.total===1?' question)':' questions)'):'Go to the boy-or-girl vote';
+    show('lobby');
+  }
+  else if(ph==='question'||ph==='results'){
+    const Q=s.question,sec=$('q');sec.classList.toggle('res',ph==='results');
+    $('qNum').textContent='Question '+(s.qi+1)+' of '+s.total;$('qText').textContent=Q.q;
+    sec.querySelectorAll('.opt').forEach((el,i)=>{
+      el.querySelector('.lbl').textContent=Q.a[i];
+      el.classList.toggle('right',ph==='results'&&s.correct===i);
+      if(ph==='results'){el.querySelector('.cnt').textContent=s.results[i].length;chips(el.querySelector('.chips'),s.results[i])}
+    });
+    if(ph==='question')$('qAns').textContent=s.answered.length+' of '+s.players.length+' answered';
+    $('bQ').textContent=ph==='question'?'Show answers':(s.qi+1<s.total?'Next question':'See the leaderboard');
+    show('q');
+  }
+  else if(ph==='board'){
+    $('lead').innerHTML=s.players.slice(0,8).map((p,i)=>'<div class="lrow"><span>'+(i+1)+'</span><span class="nm2">'+esc(p.name)+'</span><span>'+p.score+' pts</span></div>').join('')||'<div class="muted">No players yet</div>';
+    show('board');
+  }
+  else if(ph==='final'){$('fN').textContent=s.answered.length+' / '+s.players.length;chips($('fChips'),s.answered);show('final')}
+  else if(ph==='tally'){
+    $('tGn').textContent=s.tally.girl.length;$('tBn').textContent=s.tally.boy.length;
+    chips($('tG'),s.tally.girl);chips($('tB'),s.tally.boy);show('tally');
+  }
+  else if(ph==='countdown'){
+    show('count');
+    if(lastCount!==s.count){const n=$('num');n.textContent=s.count;n.style.animation='none';void n.offsetWidth;n.style.animation='';
+      if(CAPS[s.count])$('cap').textContent=CAPS[s.count];$('count').style.background=s.count%2?'var(--pink)':'var(--blue)';tone(s.count===1?880:440,.25,'square',.08)}
+    lastCount=s.count;
+  }
+  else if(ph==='reveal'){
+    if(lastPhase!=='reveal'){
+      $('done').className='scr on '+s.answer;$('ans').textContent=s.answer==='boy'?"It's a boy!":"It's a girl!";
+      const tot=s.tally.girl.length+s.tally.boy.length;
+      $('right').textContent=tot?(s.right.length+' of '+tot+' guessed right'+(s.right.length?': '+s.right.slice(0,12).join(', ')+(s.right.length>12?'…':''):'')):'';
+      const top=s.players[0];$('winner').textContent=top&&top.score>0?'🏆 Top scorer: '+top.name+' with '+top.score+' points':'';
+      show('done');fanfare();confetti(s.answer);
+    }
+  }
+  if(ph!=='countdown')lastCount=null;
+  lastPhase=ph;
+}
+
+// ---- confetti ----
+const cv=$('cf'),cx=cv.getContext('2d');let parts=[],raf=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+addEventListener('resize',size);
+function confetti(ans){
+  if(reduce)return;size();const W=cv.width,H=cv.height,s=devicePixelRatio;
+  const cols=ans==='boy'?['#ffffff','#bfe0ff','#7fb8f5','#1e5bb8','#ffd54f']:['#ffffff','#ffd1e1','#f48fb1','#c2185b','#ffd54f'];
+  parts=[];for(let i=0;i<260;i++)parts.push({x:W/2+(Math.random()-.5)*W*.2,y:H*.55,vx:(Math.random()-.5)*26*s,vy:(-Math.random()*26-10)*s,w:(8+Math.random()*10)*s,h:(5+Math.random()*7)*s,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%5]});
+  let rain=0;cancelAnimationFrame(raf);
+  const step=()=>{cx.clearRect(0,0,W,H);
+    if(rain<500&&Math.random()<.6){rain++;parts.push({x:Math.random()*W,y:-20*s,vx:(Math.random()-.5)*2*s,vy:(2+Math.random()*3)*s,w:(8+Math.random()*8)*s,h:(5+Math.random()*6)*s,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.floor(Math.random()*5)]})}
+    for(const p of parts){p.vy+=.45*s;p.vx*=.99;p.vy=Math.min(p.vy,7*s);p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*1.3)));cx.restore()}
+    parts=parts.filter(p=>p.y<H+40*s);if(parts.length)raf=requestAnimationFrame(step)};
+  step();
+}
+function stopCf(){cancelAnimationFrame(raf);parts=[];cx.clearRect(0,0,cv.width,cv.height)}
+
+renderQs();
+if(key)tryPin(key);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "baby-reveal-game",
+  "version": "1.0.0",
+  "description": "Gender reveal party game: host on a phone cast to the TV, guests join by QR code",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
