@@ -46,11 +46,10 @@ Files: `server.js`, `host.html`, `play.html`, `qrcode.js`, `package.json`. It ne
 **Running the game:**
 
 - **Lobby:** guests scan the QR code and type their name. Names pop up on the TV. Tap **Start the game**.
-- **Each question:** guests tap an answer on their phones. When everyone's in, tap **Show answers** to see who picked what. If there's a right answer, tap **Right answer** on it to give those guests a point. Skip this for opinion questions. Then tap **Next question**.
-- **Leaderboard:** shows the top scores. Tap **Final vote**.
+- **Each question:** guests tap an answer on their phones. When everyone's in, tap **Show answers** to see who picked what. Then tap **Next question**. After the last one, tap **Final vote: boy or girl?**
 - **Final vote:** everyone votes boy or girl on their phone. Tap **Close voting and show the teams**.
 - **Team Girl vs Team Boy:** the TV shows everyone's names on each side. Tap **Start the 10-second countdown**.
-- **Reveal:** the TV and every guest's phone show the answer with confetti. Right guesses get 3 bonus points, and the top scorer is crowned.
+- **Reveal:** the TV and every guest's phone show the answer with confetti. The TV also names everyone who guessed right.
 
 **Tips**
 

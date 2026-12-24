@@ -65,7 +65,7 @@ body.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
   <div class="top nm"></div>
   <h2 class="big">Boy or girl?</h2>
   <div class="gb"><button type="button" class="g" data-p="girl">Girl</button><button type="button" class="b" data-p="boy">Boy</button></div>
-  <div class="small" id="fNote">Tap your guess. Right guesses get 3 points!</div>
+  <div class="small" id="fNote">Tap your guess. You can change it until voting closes.</div>
   <div class="err" id="fErr"></div>
 </section>
 
@@ -116,12 +116,12 @@ document.querySelectorAll('.gb button').forEach(b=>b.addEventListener('click',as
 function paintVote(){document.querySelectorAll('#q .opts button').forEach(b=>b.classList.toggle('sel',Number(b.dataset.o)===myVote));
   $('qNote').textContent=myVote===null?'Tap your answer. You can change it until the host shows the answers.':'Locked in! You can still change it.'}
 function paintFinal(){document.querySelectorAll('.gb button').forEach(b=>b.classList.toggle('sel',b.dataset.p===myFinal));
-  $('fNote').textContent=myFinal?'You said '+myFinal+'! Watch the TV.':'Tap your guess. Right guesses get 3 points!'}
+  $('fNote').textContent=myFinal?'You said '+myFinal+'! Watch the TV.':'Tap your guess. You can change it until voting closes.'}
 function forget(){pid=null;myId=null;try{localStorage.removeItem('babyPid')}catch(e){}show('join')}
 
 async function syncMe(){
-  if(!pid)return;
-  try{const r=await fetch('/api/me?pid='+encodeURIComponent(pid));if(r.status===404){forget();return}
+  if(!pid)return;const was=pid;
+  try{const r=await fetch('/api/me?pid='+encodeURIComponent(pid));if(pid!==was)return;if(r.status===404){forget();return}
     const j=await r.json();myId=j.id;myVote=j.vote;myFinal=j.final;paintVote();paintFinal()}catch(e){}
 }
 
@@ -129,12 +129,12 @@ function render(s){
   st=s;document.querySelectorAll('.nm').forEach(e=>e.textContent=s.title||'Baby reveal');
   document.body.className='';
   if(!pid||!s.players.some(p=>p.id===myId)){
-    if(pid&&s.phase!=='setup'&&lastPhase){forget()}
+    if(pid&&lastPhase)syncMe(); // may just be a late update, so ask the server before leaving
     if(s.phase==='setup'){$('joinErr').textContent="The game hasn't opened yet. Hang tight!";$('joinErr').style.display='block'}
     show('join');lastPhase=s.phase;return;
   }
-  const me=s.players.find(p=>p.id===myId),rank=s.players.indexOf(me)+1;
-  $('me').textContent='Playing as '+me.name+' · '+me.score+' pts';
+  const me=s.players.find(p=>p.id===myId);
+  $('me').textContent='Playing as '+me.name;
   const ph=s.phase;
   if(ph==='question'&&lastQi!==s.qi){myVote=null;lastQi=s.qi;syncMe()}
   if(ph==='final'&&lastPhase!=='final')syncMe();
@@ -144,18 +144,16 @@ function render(s){
     document.querySelectorAll('#q .opts button').forEach((b,i)=>b.textContent=s.question.a[i]);paintVote();show('q');
   }
   else if(ph==='results'){
-    const c=s.correct;
-    $('waitTitle').textContent=c===null?'Answers are up!':(myVote===c?'You got it! 🎉':myVote===null?'You missed this one':'Not this time');
-    $('waitMsg').textContent=c===null?(myVote===null?"You didn't answer this one.":'You said: '+s.question.a[myVote]+'. Look at the TV!'):'The answer: '+s.question.a[c];
+    $('waitTitle').textContent='Answers are up!';
+    $('waitMsg').textContent=myVote===null?"You didn't answer this one.":'You said: '+s.question.a[myVote]+'. Look at the TV!';
     show('wait');
   }
-  else if(ph==='board'){$('waitTitle').textContent='You\u2019re #'+rank+'!';$('waitMsg').textContent=me.score+' points so far. The big vote is next!';show('wait')}
   else if(ph==='final'){paintFinal();show('final')}
   else if(ph==='tally'){$('waitTitle').textContent='Voting closed';$('waitMsg').textContent=myFinal?'You said '+myFinal+'. Look at the TV!':'Look at the TV!';show('wait')}
   else if(ph==='countdown'){$('num').textContent=s.count;show('count')}
   else if(ph==='reveal'){
     document.body.className=s.answer;$('ans').textContent=s.answer==='boy'?"It's a boy!":"It's a girl!";
-    $('mine').textContent=(myFinal===s.answer?'You guessed right! ':myFinal?'Good try! ':'')+'You finished #'+rank+' with '+me.score+' points.';
+    $('mine').textContent=myFinal===s.answer?'You guessed right! 🎉':myFinal?'You said '+myFinal+'. Good try!':'Thanks for playing!';
     show('done');if(lastPhase!=='reveal')confetti(s.answer);
   }
   lastPhase=ph;

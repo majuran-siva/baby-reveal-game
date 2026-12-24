@@ -25,14 +25,13 @@ const JOIN_URL = process.env.JOIN_URL ||
 let S;
 function fresh() {
   S = {
-    phase: 'setup',          // setup lobby question results board final tally countdown reveal
+    phase: 'setup',          // setup lobby question results final tally countdown reveal
     title: 'Baby MD', sub: 'Arriving May 2027',
     answer: null,            // 'boy' | 'girl' (secret until reveal)
     questions: [],           // [{q, a:[A,B]}]
     qi: -1,
     players: {},             // pid -> {name, joined}
     votes: {},               // qi -> {pid: 0|1}
-    correct: {},             // qi -> 0|1
     final: {},               // pid -> 'boy'|'girl'
     count: 10,
   };
@@ -40,12 +39,6 @@ function fresh() {
 fresh();
 let timer = null;
 
-function score(pid) {
-  let s = 0;
-  for (const [qi, c] of Object.entries(S.correct)) if (S.votes[qi] && S.votes[qi][pid] === c) s++;
-  if (S.phase === 'reveal' && S.final[pid] === S.answer) s += 3;
-  return s;
-}
 function names(ids) { return ids.filter(id => S.players[id]).map(id => S.players[id].name); }
 
 function pub() {
@@ -53,8 +46,8 @@ function pub() {
   const p = {
     phase: S.phase, title: S.title, sub: S.sub, joinUrl: JOIN_URL,
     total: S.questions.length, qi: S.qi,
-    players: pids.map(id => ({ id: S.players[id].pub, name: S.players[id].name, score: score(id) }))
-      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)),
+    players: pids.map(id => ({ id: S.players[id].pub, name: S.players[id].name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
     count: S.count,
   };
   const Q = S.questions[S.qi];
@@ -64,7 +57,6 @@ function pub() {
     p.answered = names(Object.keys(v));
     if (S.phase === 'results') {
       p.results = [0, 1].map(o => names(Object.keys(v).filter(id => v[id] === o)));
-      p.correct = S.correct[S.qi] ?? null;
     }
   }
   if (S.phase === 'final') p.answered = names(Object.keys(S.final));
@@ -137,15 +129,9 @@ function hostAction(b) {
     S.phase = 'lobby';
   } else if (a === 'start' || a === 'next') {
     if (S.qi + 1 < S.questions.length) { S.qi++; S.phase = 'question'; }
-    else S.phase = S.questions.length ? 'board' : 'final';
+    else S.phase = 'final';
   } else if (a === 'results') {
     if (S.phase === 'question') S.phase = 'results';
-  } else if (a === 'correct') {
-    if (S.phase === 'results' && [0, 1].includes(b.opt)) {
-      if (S.correct[S.qi] === b.opt) delete S.correct[S.qi]; else S.correct[S.qi] = b.opt;
-    }
-  } else if (a === 'final') {
-    S.phase = 'final';
   } else if (a === 'tally') {
     if (S.phase === 'final') S.phase = 'tally';
   } else if (a === 'countdown') {
