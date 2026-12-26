@@ -21,8 +21,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px 12px max(12px,env(safe-area-inset-bottom));z-index:5}
 .bar button.pri{box-shadow:0 5px 0 rgba(0,0,0,.18);font-size:19px;min-height:56px;padding:0 32px}
 .bar button.sec{background:rgba(255,255,255,.28);color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1100px;max-height:34vh;overflow:auto}
-.chip{background:rgba(255,255,255,.28);padding:6px 14px;border-radius:999px;font-weight:800;font-size:clamp(14px,1.7vw,20px);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:calc(var(--nf,16px)*.4);justify-content:center;max-width:1100px;max-height:34vh;overflow:auto}
+.chip{background:rgba(255,255,255,.28);padding:.3em .8em;border-radius:999px;font-weight:800;font-size:var(--nf,16px);line-height:1.35;white-space:nowrap}
+.scr.fit .chips{max-height:none}
 .muted{opacity:.9;font-weight:700;font-size:clamp(16px,2vw,24px)}
 .err{background:#fff;color:var(--pinkD);padding:8px 16px;border-radius:12px;font-weight:800;display:none}
 @keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
@@ -109,6 +110,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 #lobby .url{font-weight:800;font-size:clamp(15px,1.8vw,22px);background:rgba(255,255,255,.28);padding:6px 14px;border-radius:12px;display:inline-block;overflow-wrap:anywhere}
 #lobby .side{display:flex;flex-direction:column;gap:14px;align-items:flex-start;text-align:left}
 #lobby .chips{justify-content:flex-start}
+@media(max-height:450px){#lobby .side{gap:7px}#lobby h1{font-size:min(5vw,11vh)}#lobby .url{padding:3px 10px}}
 @media(max-width:700px) and (orientation:portrait){#lobby .grid{grid-template-columns:1fr;justify-items:center}#lobby .side{align-items:center;text-align:center}#lobby .chips{justify-content:center}}
 </style>
 <section class="scr" id="lobby">
@@ -136,7 +138,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .opt .lbl{font:600 clamp(22px,3.2vw,44px)/1.1 Fredoka,sans-serif}
 .opt .cnt{font:700 clamp(30px,4.5vw,64px)/1 Fredoka,sans-serif}
 .opt .chips{max-height:20vh}
-.opt .chip{background:#efe9f3;font-size:clamp(13px,1.4vw,17px)}
+.opt .chip{background:#efe9f3}
 #q:not(.res) .opt .cnt,#q:not(.res) .opt .chips{display:none}
 #q .answered{max-width:1100px}
 #q.res .answered{display:none}
@@ -158,6 +160,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 <style>
 #final h2{font-size:clamp(50px,9vw,130px);text-shadow:0 6px 0 rgba(0,0,0,.12)}
 #final .big{font-size:clamp(60px,10vw,140px)}
+@media(max-height:450px){#final{gap:5px;padding-top:max(8px,env(safe-area-inset-top))}#final h2{font-size:min(9vw,14vh)}#final .big{font-size:12vh}}
 </style>
 <section class="scr" id="final">
   <div class="muted nm">Baby MD</div>
@@ -178,6 +181,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .team .tl{font:600 clamp(24px,3.4vw,46px) Fredoka,sans-serif}
 .team .tn{font:700 clamp(54px,9vw,130px)/1 Fredoka,sans-serif;text-shadow:0 6px 0 rgba(0,0,0,.12)}
 .team .chips{max-height:none;flex:1;align-content:flex-start}
+@media(max-height:450px){#tally{gap:6px;padding-top:max(10px,env(safe-area-inset-top))}#tally h2{font-size:min(5.5vw,10vh)}.team{gap:6px}.team .tl{font-size:min(3.4vw,6vh)}.team .tn{font-size:13vh}}
 </style>
 <section class="scr" id="tally">
   <h2>Who said what?</h2>
@@ -210,8 +214,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 #cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #done{gap:clamp(4px,1.6vh,12px)}
 #done>:not(.chips):not(.bar){flex:none}
-#done .chips{gap:5px;min-height:0;max-height:none}
-#done .chip{padding:3px 10px;font-size:clamp(12px,1.5vw,20px)}
+#done .chips{min-height:0;max-height:none}
 #done .bar{opacity:.55}
 </style>
 <section class="scr" id="done">
@@ -237,7 +240,7 @@ const BANK=[
   {q:"Baby's heartbeat: fast or slower?",a:["Over 140 bpm","Under 140 bpm"],why:"A heartbeat over 140 means a girl. Under 140 means a boy.",on:1},
   {q:"Dhilani's mood swings?",a:["All over the place","Pretty calm"],why:"Big mood swings mean a girl. Staying calm means a boy.",on:1},
   {q:"Dhilani's feet: warm or cold?",a:["Nice and warm","Ice cold"],why:"Feet colder than before pregnancy mean a boy. No change means a girl.",on:1},
-  {q:"Has Maj put on sympathy weight?",a:["Oh yes","Not at all"],why:"A partner who gains weight too means a girl. No extra weight means a boy.",on:1},
+  {q:"Has Maju put on sympathy weight?",a:["Oh yes","Not at all"],why:"A partner who gains weight too means a girl. No extra weight means a boy.",on:1},
   {q:"Which side does Dhilani sleep on?",a:["Right","Left"],why:"Sleeping on the right side means a girl. The left side means a boy."},
   {q:"Bump shape: watermelon or basketball?",a:["Wide watermelon","Round basketball"],why:"A bump spread wide means a girl. A neat ball out front means a boy."},
   {q:"Dhilani's hands: soft or dry?",a:["Soft","Dry"],why:"Soft hands mean a girl. Dry, rough hands mean a boy."},
@@ -246,32 +249,46 @@ const BANK=[
   {q:"Ring on a string over the bump: which way does it swing?",a:["In circles","Back and forth"],why:"A ring swinging in circles means a girl. Back and forth means a boy."},
   {q:"How would Dhilani pick up a key?",a:["By the long end","By the round end"],why:"Picking up a key by the long end means a girl. The round end means a boy."},
   // just for fun, no tale behind these
-  {q:"Whose eyes will baby have?",a:["Dhilani's","Maj's"]},
-  {q:"Whose nose will baby get?",a:["Dhilani's","Maj's"]},
-  {q:"Whose smile will baby have?",a:["Dhilani's","Maj's"]},
-  {q:"Whose hair will baby get?",a:["Dhilani's","Maj's"]},
-  {q:"Who will baby be tall like?",a:["Dhilani","Maj"]},
-  {q:"Whose personality will baby have?",a:["Dhilani's","Maj's"]},
-  {q:"Whose appetite will baby have?",a:["Dhilani's","Maj's"]},
-  {q:"Who'll change more diapers?",a:["Dhilani","Maj"]},
-  {q:"Who'll cry first at the birth?",a:["Dhilani","Maj"]},
-  {q:"Who'll be the stricter parent?",a:["Dhilani","Maj"]},
-  {q:"Who'll be up for the 3 a.m. feeds?",a:["Dhilani","Maj"]},
+  {q:"Whose eyes will baby have?",a:["Dhilani's","Maju's"]},
+  {q:"Whose nose will baby get?",a:["Dhilani's","Maju's"]},
+  {q:"Whose smile will baby have?",a:["Dhilani's","Maju's"]},
+  {q:"Whose hair will baby get?",a:["Dhilani's","Maju's"]},
+  {q:"Who will baby be tall like?",a:["Dhilani","Maju"]},
+  {q:"Whose personality will baby have?",a:["Dhilani's","Maju's"]},
+  {q:"Whose appetite will baby have?",a:["Dhilani's","Maju's"]},
+  {q:"Who'll change more diapers?",a:["Dhilani","Maju"]},
+  {q:"Who'll cry first at the birth?",a:["Dhilani","Maju"]},
+  {q:"Who'll be the stricter parent?",a:["Dhilani","Maju"]},
+  {q:"Who'll be up for the 3 a.m. feeds?",a:["Dhilani","Maju"]},
   {q:"Who'll be the first to spoil baby?",a:["Grandparents","Aunts and uncles"]}
 ];
 const CAPS={10:"Here we go…",8:"Everybody ready?",6:"Phones out!",4:"Drumroll please…",2:"Almost…",1:"!!!"};
 let key='',answer=null,st=null,ac=null,lastPhase='',lastCount=null;
 try{key=sessionStorage.getItem('hostPin')||''}catch(e){}
+const maju=t=>String(t||'').replace(/\bMaj\b/g,'Maju'),renamed=q=>({...q,q:maju(q.q),a:q.a.map(maju),why:maju(q.why)}); // lists saved before the name change
 let qs=BANK.map(b=>({q:b.q,a:b.a.slice(),why:b.why||'',on:!!b.on,own:false}));
 try{
   const saved=JSON.parse(localStorage.getItem('hostQs2')||'null');
-  if(Array.isArray(saved)&&saved.length)qs=saved;
-  else{const old=JSON.parse(localStorage.getItem('hostQs')||'null');if(Array.isArray(old))qs=qs.concat(old.filter(q=>q.own))} // keep questions added before the tales
+  if(Array.isArray(saved)&&saved.length)qs=saved.map(renamed);
+  else{const old=JSON.parse(localStorage.getItem('hostQs')||'null');if(Array.isArray(old))qs=qs.concat(old.filter(q=>q.own).map(renamed))} // keep questions added before the tales
 }catch(e){}
 
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chips(el,list){el.innerHTML=list.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')}
+// Names start big and shrink until everyone fits on the screen.
+function fitNames(){
+  const sec=document.querySelector('.scr.on');if(!sec)return;
+  const lists=[...sec.querySelectorAll('.chips')].filter(c=>c.children.length&&c.offsetParent);if(!lists.length)return;
+  const kids=[...sec.children].filter(k=>!k.classList.contains('bar')&&k.offsetHeight),cs=getComputedStyle(sec);
+  const top=parseFloat(cs.paddingTop)-1,end=sec.clientHeight-parseFloat(cs.paddingBottom)+1;
+  const fits=()=>lists.every(c=>c.scrollHeight<=c.clientHeight+1&&c.scrollWidth<=c.clientWidth+1)&&kids.every(k=>k.offsetTop>=top&&k.offsetTop+k.offsetHeight<=end);
+  sec.classList.add('fit');
+  for(let f=Math.min(28,Math.max(16,innerHeight*.045));f>=8;f-=.5){sec.style.setProperty('--nf',f+'px');if(fits())return}
+  sec.classList.remove('fit');sec.style.setProperty('--nf','11px'); // too many even at the smallest size: scroll instead
+}
+addEventListener('resize',fitNames);
+if(document.fonts)document.fonts.ready.then(fitNames);
 async function host(action,extra){
   const r=await fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({key,action},extra||{}))});
   const j=await r.json().catch(()=>({}));
@@ -382,6 +399,7 @@ function render(s){
       show('done');fanfare();confetti(s.answer);
     }
   }
+  fitNames();
   if(ph!=='countdown')lastCount=null;
   lastPhase=ph;
 }
