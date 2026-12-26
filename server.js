@@ -28,7 +28,7 @@ function fresh() {
     phase: 'setup',          // setup lobby question results final tally countdown reveal
     title: 'Baby MD', sub: 'Arriving May 2027',
     answer: null,            // 'boy' | 'girl' (secret until reveal)
-    questions: [],           // [{q, a:[A,B]}]
+    questions: [],           // [{q, a:[A,B], why}]
     qi: -1,
     players: {},             // pid -> {name, joined}
     votes: {},               // qi -> {pid: 0|1}
@@ -119,7 +119,7 @@ function hostAction(b) {
   if (a === 'setup') {
     if (!['boy', 'girl'].includes(b.answer)) return 'Pick boy or girl';
     const qs = (Array.isArray(b.questions) ? b.questions : [])
-      .map(q => ({ q: clean(q.q, 140), a: [clean(q.a?.[0], 40), clean(q.a?.[1], 40)] }))
+      .map(q => ({ q: clean(q.q, 140), a: [clean(q.a?.[0], 40), clean(q.a?.[1], 40)], why: clean(q.why, 140) }))
       .filter(q => q.q && q.a[0] && q.a[1]).slice(0, 40);
     const keepPlayers = S.players;
     fresh();

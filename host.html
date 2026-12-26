@@ -92,6 +92,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
       <strong>Add your own question</strong>
       <input id="nQ" placeholder="Question, e.g. Who'll pick the baby's name?" maxlength="140">
       <div class="two"><input id="nA" placeholder="Answer 1" maxlength="40"><input id="nB" placeholder="Answer 2" maxlength="40"></div>
+      <input id="nW" placeholder="The old wives' tale behind it (optional)" maxlength="140">
       <button type="button" id="nAdd">Add question</button>
     </div>
     <div class="err" id="setupErr"></div>
@@ -126,8 +127,10 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 
 <!-- QUESTION / RESULTS -->
 <style>
+.why{font-weight:800;font-size:clamp(15px,2vw,28px);line-height:1.3;max-width:44em;text-wrap:balance}
+.why:empty{display:none}
 .qn{font:600 clamp(16px,1.9vw,24px) Fredoka,sans-serif;background:rgba(255,255,255,.28);padding:6px 18px;border-radius:999px}
-#q h2{font-size:clamp(34px,6vw,86px);max-width:18em;text-shadow:0 5px 0 rgba(0,0,0,.12)}
+#q h2{font-size:clamp(26px,min(6vw,9.5vh),86px);max-width:22em;text-shadow:0 5px 0 rgba(0,0,0,.12)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,40px);width:min(1100px,100%)}
 .opt{background:rgba(255,255,255,.95);color:var(--ink);border-radius:26px;padding:clamp(12px,2vw,22px);display:flex;flex-direction:column;align-items:center;gap:8px}
 .opt .lbl{font:600 clamp(22px,3.2vw,44px)/1.1 Fredoka,sans-serif}
@@ -137,10 +140,12 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 #q:not(.res) .opt .cnt,#q:not(.res) .opt .chips{display:none}
 #q .answered{max-width:1100px}
 #q.res .answered{display:none}
+@media(max-height:450px){#q{gap:7px;padding-top:max(8px,env(safe-area-inset-top))}#q .qn{padding:3px 14px;font-size:14px}#q h2{font-size:min(5vw,8vh)}#q .opt{gap:4px;padding:8px 12px}#q.res .opt .cnt{font-size:26px}}
 </style>
 <section class="scr" id="q">
   <div class="qn" id="qNum"></div>
   <h2 id="qText"></h2>
+  <div class="why" id="qWhy"></div>
   <div class="opts">
     <div class="opt" data-o="0"><div class="lbl"></div><div class="cnt"></div><div class="chips"></div></div>
     <div class="opt" data-o="1"><div class="lbl"></div><div class="cnt"></div><div class="chips"></div></div>
@@ -224,21 +229,32 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 {
 const $=id=>document.getElementById(id);
 const BANK=[
-  {q:"Dhilani's cravings: sweet or salty?",a:["Sweet","Salty or sour"],on:1},
-  {q:"Dhilani's morning sickness: rough or easy?",a:["Pretty rough","Barely any"],on:1},
-  {q:"Is the bump sitting high or low?",a:["High","Low"],on:1},
-  {q:"Dhilani's skin lately?",a:["Some breakouts","Glowing"]},
-  {q:"Dhilani's mood swings?",a:["All over the place","Pretty calm"]},
-  {q:"Baby's heartbeat: fast or slower?",a:["Over 140 bpm","Under 140 bpm"]},
-  {q:"Whose eyes will baby have?",a:["Dhilani's","Maj's"],on:1},
-  {q:"Whose nose will baby get?",a:["Dhilani's","Maj's"],on:1},
+  // old wives' tales: answer 1 points to a girl, answer 2 to a boy
+  {q:"Dhilani's cravings: sweet or salty?",a:["Sweet","Salty or sour"],why:"Sweet cravings mean a girl. Salty or sour cravings mean a boy.",on:1},
+  {q:"Dhilani's morning sickness: rough or easy?",a:["Pretty rough","Barely any"],why:"Rough morning sickness means a girl. An easy ride means a boy.",on:1},
+  {q:"Is the bump sitting high or low?",a:["High","Low"],why:"Carrying high means a girl. Carrying low means a boy.",on:1},
+  {q:"Dhilani's skin lately?",a:["Some breakouts","Glowing"],why:"A girl \"steals her mother's beauty\", so breakouts mean a girl and glowing skin means a boy.",on:1},
+  {q:"Baby's heartbeat: fast or slower?",a:["Over 140 bpm","Under 140 bpm"],why:"A heartbeat over 140 means a girl. Under 140 means a boy.",on:1},
+  {q:"Dhilani's mood swings?",a:["All over the place","Pretty calm"],why:"Big mood swings mean a girl. Staying calm means a boy.",on:1},
+  {q:"Dhilani's feet: warm or cold?",a:["Nice and warm","Ice cold"],why:"Feet colder than before pregnancy mean a boy. No change means a girl.",on:1},
+  {q:"Has Maj put on sympathy weight?",a:["Oh yes","Not at all"],why:"A partner who gains weight too means a girl. No extra weight means a boy.",on:1},
+  {q:"Which side does Dhilani sleep on?",a:["Right","Left"],why:"Sleeping on the right side means a girl. The left side means a boy."},
+  {q:"Bump shape: watermelon or basketball?",a:["Wide watermelon","Round basketball"],why:"A bump spread wide means a girl. A neat ball out front means a boy."},
+  {q:"Dhilani's hands: soft or dry?",a:["Soft","Dry"],why:"Soft hands mean a girl. Dry, rough hands mean a boy."},
+  {q:"Dhilani's hair lately?",a:["A bit flat","Thick and shiny"],why:"Flat, dull hair means a girl. Thick, shiny hair means a boy."},
+  {q:"Is Dhilani graceful or clumsy lately?",a:["Graceful","Clumsy"],why:"Moving gracefully means a girl. Getting clumsy means a boy."},
+  {q:"Ring on a string over the bump: which way does it swing?",a:["In circles","Back and forth"],why:"A ring swinging in circles means a girl. Back and forth means a boy."},
+  {q:"How would Dhilani pick up a key?",a:["By the long end","By the round end"],why:"Picking up a key by the long end means a girl. The round end means a boy."},
+  // just for fun, no tale behind these
+  {q:"Whose eyes will baby have?",a:["Dhilani's","Maj's"]},
+  {q:"Whose nose will baby get?",a:["Dhilani's","Maj's"]},
   {q:"Whose smile will baby have?",a:["Dhilani's","Maj's"]},
   {q:"Whose hair will baby get?",a:["Dhilani's","Maj's"]},
   {q:"Who will baby be tall like?",a:["Dhilani","Maj"]},
-  {q:"Whose personality will baby have?",a:["Dhilani's","Maj's"],on:1},
+  {q:"Whose personality will baby have?",a:["Dhilani's","Maj's"]},
   {q:"Whose appetite will baby have?",a:["Dhilani's","Maj's"]},
-  {q:"Who'll change more diapers?",a:["Dhilani","Maj"],on:1},
-  {q:"Who'll cry first at the birth?",a:["Dhilani","Maj"],on:1},
+  {q:"Who'll change more diapers?",a:["Dhilani","Maj"]},
+  {q:"Who'll cry first at the birth?",a:["Dhilani","Maj"]},
   {q:"Who'll be the stricter parent?",a:["Dhilani","Maj"]},
   {q:"Who'll be up for the 3 a.m. feeds?",a:["Dhilani","Maj"]},
   {q:"Who'll be the first to spoil baby?",a:["Grandparents","Aunts and uncles"]}
@@ -246,8 +262,12 @@ const BANK=[
 const CAPS={10:"Here we go…",8:"Everybody ready?",6:"Phones out!",4:"Drumroll please…",2:"Almost…",1:"!!!"};
 let key='',answer=null,st=null,ac=null,lastPhase='',lastCount=null;
 try{key=sessionStorage.getItem('hostPin')||''}catch(e){}
-let qs=BANK.map(b=>({q:b.q,a:b.a.slice(),on:!!b.on,own:false}));
-try{const saved=JSON.parse(localStorage.getItem('hostQs')||'null');if(Array.isArray(saved)&&saved.length)qs=saved}catch(e){}
+let qs=BANK.map(b=>({q:b.q,a:b.a.slice(),why:b.why||'',on:!!b.on,own:false}));
+try{
+  const saved=JSON.parse(localStorage.getItem('hostQs2')||'null');
+  if(Array.isArray(saved)&&saved.length)qs=saved;
+  else{const old=JSON.parse(localStorage.getItem('hostQs')||'null');if(Array.isArray(old))qs=qs.concat(old.filter(q=>q.own))} // keep questions added before the tales
+}catch(e){}
 
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -273,9 +293,9 @@ $('pinGo').addEventListener('click',()=>tryPin($('pinIn').value.trim()));
 $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin($('pinIn').value.trim())});
 
 // ---- SETUP ----
-function saveQs(){try{localStorage.setItem('hostQs',JSON.stringify(qs))}catch(e){}}
+function saveQs(){try{localStorage.setItem('hostQs2',JSON.stringify(qs))}catch(e){}}
 function renderQs(){
-  $('qlist').innerHTML=qs.map((q,i)=>'<label class="qrow"><input type="checkbox" data-i="'+i+'"'+(q.on?' checked':'')+'><span>'+esc(q.q)+'<small>'+esc(q.a[0])+' / '+esc(q.a[1])+'</small></span>'+(q.own?'<button type="button" class="del" data-d="'+i+'" aria-label="Delete question">×</button>':'')+'</label>').join('');
+  $('qlist').innerHTML=qs.map((q,i)=>'<label class="qrow"><input type="checkbox" data-i="'+i+'"'+(q.on?' checked':'')+'><span>'+esc(q.q)+'<small>'+esc(q.a[0])+' / '+esc(q.a[1])+'</small><small>'+(q.why?'Tale: '+esc(q.why):'Just for fun')+'</small></span>'+(q.own?'<button type="button" class="del" data-d="'+i+'" aria-label="Delete question">×</button>':'')+'</label>').join('');
   $('qCount').textContent=qs.filter(q=>q.on).length;saveQs();
 }
 $('qlist').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){qs[i].on=e.target.checked;renderQs()}});
@@ -285,7 +305,7 @@ $('qNone').addEventListener('click',()=>{qs.forEach(q=>q.on=false);renderQs()});
 $('nAdd').addEventListener('click',()=>{
   const q=$('nQ').value.trim(),a=$('nA').value.trim(),b=$('nB').value.trim();
   if(!q||!a||!b){$('setupErr').textContent='Fill in the question and both answers.';$('setupErr').style.display='block';return}
-  $('setupErr').style.display='none';qs.push({q,a:[a,b],on:true,own:true});$('nQ').value=$('nA').value=$('nB').value='';renderQs();
+  $('setupErr').style.display='none';qs.push({q,a:[a,b],why:$('nW').value.trim(),on:true,own:true});$('nW').value=$('nQ').value=$('nA').value=$('nB').value='';renderQs();
 });
 document.querySelectorAll('.pick button').forEach(b=>b.addEventListener('click',()=>{
   answer=b.dataset.v;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('sel',x===b));$('go').disabled=false;
@@ -293,7 +313,7 @@ document.querySelectorAll('.pick button').forEach(b=>b.addEventListener('click',
 $('go').addEventListener('click',async()=>{
   if(!answer)return;
   try{
-    await host('setup',{answer,title:$('tName').value,sub:$('tSub').value,questions:qs.filter(q=>q.on).map(q=>({q:q.q,a:q.a}))});
+    await host('setup',{answer,title:$('tName').value,sub:$('tSub').value,questions:qs.filter(q=>q.on).map(q=>({q:q.q,a:q.a,why:q.why}))});
     answer=null;document.querySelectorAll('.pick button').forEach(x=>x.classList.remove('sel'));$('go').disabled=true;
   }catch(e){$('setupErr').textContent=e.message;$('setupErr').style.display='block'}
 });
@@ -334,7 +354,7 @@ function render(s){
   }
   else if(ph==='question'||ph==='results'){
     const Q=s.question,sec=$('q');sec.classList.toggle('res',ph==='results');
-    $('qNum').textContent='Question '+(s.qi+1)+' of '+s.total;$('qText').textContent=Q.q;
+    $('qNum').textContent='Question '+(s.qi+1)+' of '+s.total;$('qText').textContent=Q.q;$('qWhy').textContent=Q.why?'Old wives\u2019 tale: '+Q.why:'';
     sec.querySelectorAll('.opt').forEach((el,i)=>{
       el.querySelector('.lbl').textContent=Q.a[i];
       if(ph==='results'){el.querySelector('.cnt').textContent=s.results[i].length;chips(el.querySelector('.chips'),s.results[i])}

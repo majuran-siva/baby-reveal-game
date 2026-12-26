@@ -39,14 +39,14 @@ Files: `server.js`, `host.html`, `play.html`, `qrcode.js`, `package.json`. It ne
 
 1. Open `your-link/host` in Safari. The free server sleeps when unused and takes about a minute to wake up.
 2. Enter your PIN.
-3. **Secret setup** (before mirroring!): pick boy or girl, check the questions you want, and add your own if you like. Then tap **Hide answer and open the game**.
+3. **Secret setup** (before mirroring!): pick boy or girl, check the questions you want, and add your own if you like (with the tale behind it, if there is one). Then tap **Hide answer and open the game**.
 4. Turn on **Do Not Disturb**. Set **Auto-Lock** to Never (Settings, then Display & Brightness). Turn the phone sideways.
 5. Start **Screen Mirroring** to the TV.
 
 **Running the game:**
 
 - **Lobby:** guests scan the QR code and type their name. Names pop up on the TV. Tap **Start the game**.
-- **Each question:** guests tap an answer on their phones. When everyone's in, tap **Show answers** to see who picked what. Then tap **Next question**. After the last one, tap **Final vote: boy or girl?**
+- **Each question:** the TV and phones show the old wives' tale behind it, such as "sweet cravings mean a girl". Guests tap an answer on their phones. When everyone's in, tap **Show answers** to see who picked what. Then tap **Next question**. After the last one, tap **Final vote: boy or girl?**
 - **Final vote:** everyone votes boy or girl on their phone. Tap **Close voting and show the teams**.
 - **Team Girl vs Team Boy:** the TV shows everyone's names on each side. Tap **Start the 10-second countdown**.
 - **Reveal:** the TV and every guest's phone show the answer with confetti. The TV also names everyone who guessed right.

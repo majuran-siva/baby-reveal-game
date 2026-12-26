@@ -56,6 +56,7 @@ body.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
 <section class="scr" id="q">
   <div class="top" id="qNum"></div>
   <h2 style="font-size:30px" id="qText"></h2>
+  <div class="card" id="qWhy"></div>
   <div class="opts"><button type="button" data-o="0"></button><button type="button" data-o="1"></button></div>
   <div class="small" id="qNote">Tap your answer. You can change it until the host shows the answers.</div>
   <div class="err" id="qErr"></div>
@@ -141,6 +142,7 @@ function render(s){
   if(ph==='lobby'||ph==='setup'){$('waitTitle').textContent="You're in, "+me.name+"!";$('waitMsg').textContent='Watch the TV. The game starts soon.';show('wait')}
   else if(ph==='question'){
     $('qNum').textContent='Question '+(s.qi+1)+' of '+s.total;$('qText').textContent=s.question.q;
+    $('qWhy').textContent=s.question.why?'Old wives\u2019 tale: '+s.question.why:'';$('qWhy').style.display=s.question.why?'':'none';
     document.querySelectorAll('#q .opts button').forEach((b,i)=>b.textContent=s.question.a[i]);paintVote();show('q');
   }
   else if(ph==='results'){
