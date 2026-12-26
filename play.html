@@ -32,6 +32,8 @@ input{font:700 20px Nunito,sans-serif;padding:14px 16px;border-radius:16px;borde
 body.boy{background:radial-gradient(circle at 50% 40%,#9fcbff,var(--blueD))}
 body.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
 #cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.clock{font:700 26px/1 Fredoka,sans-serif;background:#fff;color:var(--ink);padding:8px 18px;border-radius:999px;min-width:3.2em;font-variant-numeric:tabular-nums}
+.clock.low{background:var(--gold)}
 .small{font-size:14px;opacity:.85}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -55,10 +57,11 @@ body.girl{background:radial-gradient(circle at 50% 40%,#ffb3cf,var(--pinkD))}
 
 <section class="scr" id="q">
   <div class="top" id="qNum"></div>
+  <div class="clock" id="qLeft" role="timer"></div>
   <h2 style="font-size:30px" id="qText"></h2>
   <div class="card" id="qWhy"></div>
   <div class="opts"><button type="button" data-o="0"></button><button type="button" data-o="1"></button></div>
-  <div class="small" id="qNote">Tap your answer. You can change it until the host shows the answers.</div>
+  <div class="small" id="qNote">Tap your answer. You can change it until time runs out.</div>
   <div class="err" id="qErr"></div>
 </section>
 
@@ -115,7 +118,7 @@ document.querySelectorAll('.gb button').forEach(b=>b.addEventListener('click',as
   catch(e){if(e.code===404)return forget();$('fErr').textContent=e.message;$('fErr').style.display='block'}
 }));
 function paintVote(){document.querySelectorAll('#q .opts button').forEach(b=>b.classList.toggle('sel',Number(b.dataset.o)===myVote));
-  $('qNote').textContent=myVote===null?'Tap your answer. You can change it until the host shows the answers.':'Locked in! You can still change it.'}
+  $('qNote').textContent=myVote===null?'Tap your answer. You can change it until time runs out.':'Locked in! You can still change it.'}
 function paintFinal(){document.querySelectorAll('.gb button').forEach(b=>b.classList.toggle('sel',b.dataset.p===myFinal));
   $('fNote').textContent=myFinal?'You said '+myFinal+'! Watch the TV.':'Tap your guess. You can change it until voting closes.'}
 function forget(){pid=null;myId=null;try{localStorage.removeItem('babyPid')}catch(e){}show('join')}
@@ -125,6 +128,10 @@ async function syncMe(){
   try{const r=await fetch('/api/me?pid='+encodeURIComponent(pid));if(pid!==was)return;if(r.status===404){forget();return}
     const j=await r.json();myId=j.id;myVote=j.vote;myFinal=j.final;paintVote();paintFinal()}catch(e){}
 }
+
+let qEnd=0;
+function tick(){if(!st||st.phase!=='question')return;const n=Math.max(0,Math.ceil((qEnd-performance.now())/1000));$('qLeft').textContent=n+'s';$('qLeft').classList.toggle('low',n<=5)}
+setInterval(tick,100);
 
 function render(s){
   st=s;document.querySelectorAll('.nm').forEach(e=>e.textContent=s.title||'Baby reveal');
@@ -137,6 +144,7 @@ function render(s){
   const me=s.players.find(p=>p.id===myId);
   $('me').textContent='Playing as '+me.name;
   const ph=s.phase;
+  if(ph==='question'){qEnd=performance.now()+s.left;tick()}
   if(ph==='question'&&lastQi!==s.qi){myVote=null;lastQi=s.qi;syncMe()}
   if(ph==='final'&&lastPhase!=='final')syncMe();
   if(ph==='lobby'||ph==='setup'){$('waitTitle').textContent="You're in, "+me.name+"!";$('waitMsg').textContent='Watch the TV. The game starts soon.';show('wait')}

@@ -46,7 +46,7 @@ Files: `server.js`, `host.html`, `play.html`, `qrcode.js`, `package.json`. It ne
 **Running the game:**
 
 - **Lobby:** guests scan the QR code and type their name. Names pop up on the TV. Tap **Start the game**.
-- **Each question:** the TV and phones show the old wives' tale behind it, such as "sweet cravings mean a girl". Guests tap an answer on their phones. When everyone's in, tap **Show answers** to see who picked what. Then tap **Next question**. After the last one, tap **Final vote: boy or girl?**
+- **Each question:** the TV and phones show the old wives' tale behind it, such as "sweet cravings mean a girl". Guests tap an answer on their phones. They get 20 seconds, then the answers lock and show who picked what. Tap **Show answers** to end it early. The game waits for you to tap **Next question**. After the last one, tap **Final vote: boy or girl?**
 - **Final vote:** everyone votes boy or girl on their phone. Tap **Close voting and show the teams**.
 - **Team Girl vs Team Boy:** the TV shows everyone's names on each side. Tap **Start the 10-second countdown**.
 - **Reveal:** the TV and every guest's phone show the answer with confetti. The TV also names everyone who guessed right.
@@ -55,7 +55,7 @@ Files: `server.js`, `host.html`, `play.html`, `qrcode.js`, `package.json`. It ne
 
 - Keep the host page open the whole time. It sends a small ping to keep the free server awake. If the server sleeps or restarts, the game starts over.
 - If a guest's phone refreshes, they're rejoined automatically.
-- Turn the volume up to hear the countdown beeps and the fanfare.
+- Turn the volume up, and turn silent mode off, to hear the question music, countdown beeps and fanfare. Tap **Music: on** during a question to mute the music.
 
 ## Running it on a computer instead (optional)
 

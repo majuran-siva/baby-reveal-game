@@ -129,6 +129,10 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 
 <!-- QUESTION / RESULTS -->
 <style>
+.qtop{display:flex;gap:10px;align-items:center;justify-content:center}
+#q .clock{background:#fff;color:var(--ink);min-width:3.4em;font-variant-numeric:tabular-nums}
+#q .clock.low{background:var(--gold)}
+#q.res .clock,#q.res #bMus{display:none}
 .why{font-weight:800;font-size:clamp(15px,2vw,28px);line-height:1.3;max-width:44em;text-wrap:balance}
 .why:empty{display:none}
 .qn{font:600 clamp(16px,1.9vw,24px) Fredoka,sans-serif;background:rgba(255,255,255,.28);padding:6px 18px;border-radius:999px}
@@ -145,7 +149,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 @media(max-height:450px){#q{gap:7px;padding-top:max(8px,env(safe-area-inset-top))}#q .qn{padding:3px 14px;font-size:14px}#q h2{font-size:min(5vw,8vh)}#q .opt{gap:4px;padding:8px 12px}#q.res .opt .cnt{font-size:26px}}
 </style>
 <section class="scr" id="q">
-  <div class="qn" id="qNum"></div>
+  <div class="qtop"><div class="qn" id="qNum"></div><div class="qn clock" id="qLeft" role="timer"></div></div>
   <h2 id="qText"></h2>
   <div class="why" id="qWhy"></div>
   <div class="opts">
@@ -153,7 +157,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
     <div class="opt" data-o="1"><div class="lbl"></div><div class="cnt"></div><div class="chips"></div></div>
   </div>
   <div class="answered"><div class="muted" id="qAns"></div></div>
-  <div class="bar"><button class="pri" id="bQ" type="button"></button></div>
+  <div class="bar"><button class="pri" id="bQ" type="button"></button><button class="sec" id="bMus" type="button"></button></div>
 </section>
 
 <!-- FINAL VOTE -->
@@ -297,6 +301,34 @@ async function host(action,extra){
 }
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}}
 function tone(f,dur,type,vol){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+// ---- timer music: a little original loop, played only while a question is open ----
+let musOn=true,mus=null;
+try{musOn=localStorage.getItem('hostMusic')!=='off'}catch(e){}
+const CHORDS=[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,59,62,67]],TUNE=[3,-1,2,3,-1,1,2,-1]; // C Am F G
+function note(m,t,dur,type,vol){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(mus.out);o.start(t);o.stop(t+dur+.02);
+}
+function musicStart(){
+  if(mus||!musOn||!ac||ac.state!=='running')return;
+  const out=ac.createGain();out.gain.value=.8;out.connect(ac.destination);
+  mus={out,step:0,next:ac.currentTime+.05};mus.id=setInterval(musicPlay,60);musicPlay();
+}
+function musicPlay(){
+  while(mus.next<ac.currentTime+.25){
+    const rush=qEnd-performance.now()<5000,i=mus.step%8,c=CHORDS[(mus.step>>3)%4],up=rush?2:0,t=mus.next; // last 5 seconds: faster and higher
+    if(i%4===0)note(c[0]+up,t,.4,'triangle',.22);else if(i%2===0)note(c[0]+12+up,t,.2,'triangle',.12);
+    note(c[1+i%3]+12+up,t,.16,'sine',.07);
+    if(TUNE[i]>=0)note(c[TUNE[i]]+24+up,t,.28,'triangle',.08);
+    mus.step++;mus.next+=rush?.16:.23;
+  }
+}
+function musicStop(){
+  if(!mus)return;const {out,id}=mus,t=ac.currentTime;clearInterval(id);mus=null;
+  out.gain.setValueAtTime(.8,t);out.gain.linearRampToValueAtTime(0,t+.15);setTimeout(()=>out.disconnect(),300);
+}
+function musicLabel(){$('bMus').textContent=musOn?'Music: on':'Music: off'}
 function fanfare(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.6,'triangle',.18),i*140))}
 
 // ---- PIN ----
@@ -339,7 +371,10 @@ $('go').addEventListener('click',async()=>{
 const act=(a,x)=>()=>{audio();host(a,x).catch(e=>alertBox(e.message))};
 function alertBox(m){$('qAns').textContent=m}
 $('bStart').addEventListener('click',act('start'));
-$('bQ').addEventListener('click',()=>{audio();host(st.phase==='question'?'results':'next').catch(e=>alertBox(e.message))});
+$('bQ').addEventListener('click',()=>{audio();if(Date.now()-resAt<800)return; // time ran out just as you tapped
+  host(st.phase==='question'?'results':'next').catch(e=>alertBox(e.message))});
+$('bMus').addEventListener('click',()=>{musOn=!musOn;try{localStorage.setItem('hostMusic',musOn?'on':'off')}catch(e){}audio();musicLabel();if(!musOn)musicStop()});
+musicLabel();
 $('bTally').addEventListener('click',act('tally'));
 $('bCount').addEventListener('click',act('countdown'));
 $('bAgain').addEventListener('click',()=>{stopCf();host('reset').then(()=>show('setup')).catch(()=>{})});
@@ -353,11 +388,23 @@ function connect(){
 }
 setInterval(()=>{fetch('/api/ping').catch(()=>{})},60000); // keeps a free cloud server awake
 
+let qEnd=0,qShown=null,resAt=0;
+function tick(){
+  if(!st||st.phase!=='question')return;
+  const n=Math.max(0,Math.ceil((qEnd-performance.now())/1000));if(n>0)musicStart();else musicStop();if(n===qShown)return;
+  qShown=n;$('qLeft').textContent=n+'s';$('qLeft').classList.toggle('low',n<=5);
+  if(n>0&&n<=5)tone(n===1?880:440,.12,'sine',.08);
+}
+setInterval(tick,100);
+
 function render(s){
   st=s;const name=s.title||'Our baby';
   document.querySelectorAll('.nm').forEach(e=>e.textContent=name);
   $('dName').textContent=name+' is…';$('dSub').textContent=s.sub||'';
   const ph=s.phase;
+  if(ph!=='question')musicStop();
+  if(ph==='question'){qEnd=performance.now()+s.left;if(lastPhase!=='question')qShown=null;tick()}
+  if(ph==='results'&&lastPhase==='question')resAt=Date.now();
   if(ph==='setup'){if(lastPhase&&lastPhase!=='setup')renderQs();show('setup')}
   else if(ph==='lobby'){
     $('url').textContent=s.joinUrl.replace(/^https?:\/\//,'').replace(/\/$/,'');

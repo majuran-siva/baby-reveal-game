@@ -38,6 +38,8 @@ function fresh() {
 }
 fresh();
 let timer = null;
+const QUESTION_MS = 20000;   // time to answer each question
+let qTimer = null, qEnds = 0;
 
 function names(ids) { return ids.filter(id => S.players[id]).map(id => S.players[id].name); }
 
@@ -55,6 +57,7 @@ function pub() {
     p.question = Q;
     const v = S.votes[S.qi] || {};
     p.answered = names(Object.keys(v));
+    if (S.phase === 'question') p.left = Math.max(0, qEnds - Date.now());
     if (S.phase === 'results') {
       p.results = [0, 1].map(o => names(Object.keys(v).filter(id => v[id] === o)));
     }
@@ -114,8 +117,17 @@ function startCountdown() {
   }, 1000);
 }
 
+// When time runs out the answers lock and show. The host still taps to move on.
+function startQuestion() {
+  S.qi++; S.phase = 'question'; qEnds = Date.now() + QUESTION_MS;
+  qTimer = setTimeout(() => {
+    if (S.phase === 'question') { S.phase = 'results'; broadcast(); }
+  }, QUESTION_MS);
+}
+
 function hostAction(b) {
   const a = b.action;
+  if (['setup', 'start', 'next', 'results', 'reset'].includes(a)) clearTimeout(qTimer);
   if (a === 'setup') {
     if (!['boy', 'girl'].includes(b.answer)) return 'Pick boy or girl';
     const qs = (Array.isArray(b.questions) ? b.questions : [])
@@ -128,7 +140,7 @@ function hostAction(b) {
     S.title = clean(b.title, 40) || 'Our baby'; S.sub = clean(b.sub, 60);
     S.phase = 'lobby';
   } else if (a === 'start' || a === 'next') {
-    if (S.qi + 1 < S.questions.length) { S.qi++; S.phase = 'question'; }
+    if (S.qi + 1 < S.questions.length) startQuestion();
     else S.phase = 'final';
   } else if (a === 'results') {
     if (S.phase === 'question') S.phase = 'results';
